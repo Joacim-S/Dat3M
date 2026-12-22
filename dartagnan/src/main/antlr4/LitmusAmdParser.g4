@@ -14,13 +14,13 @@ line
 directiveLine
     :   Num scope ScopeId
     |   Num Check (Sat | Unsat) alloyCode?
-    |   Num Assert
+    |   Num Assert alloyCode
     |   Num Push alloyCode
     |   Num Pop N?
     ;
 
 alloyCode
-    : ~Newline+
+    : Alloy
     ;
 
 instructionLine

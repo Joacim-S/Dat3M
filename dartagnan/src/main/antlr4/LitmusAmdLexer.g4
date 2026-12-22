@@ -1,6 +1,6 @@
 lexer grammar LitmusAmdLexer;
 
-Newline :   '\n';
+Newline :   [\n\r];
 Dollar  :   '$' -> pushMode(NameMode);
 Colon   :   ':';
 Slash   :   '/';
@@ -24,8 +24,8 @@ Sat     :   'sat';
 
 // Directives
 Check   :   'check';
-Assert  :   'assert';
-Push    :   'push';
+Assert  :   'assert' -> pushMode(AlloyMode);
+Push    :   'push' -> pushMode(AlloyMode);
 Pop     :   'pop';
 
 // Instruction opcodes
@@ -40,6 +40,8 @@ Cluster     :   'cluster'   -> pushMode(IdMode);
 Workgroup   :   'workgroup' -> pushMode(IdMode);
 Wave        :   'wave'      -> pushMode(IdMode);
 Thread      :   'thread'    -> pushMode(IdMode);
+
+// Syncscopes
 
 Whitespace
     :   [ \t]+
@@ -62,5 +64,6 @@ mode NameMode;
 
 mode AlloyMode;
     Alloy
-        :   ~[\n]
+        // Accept anything until comment or newline.
+        :   ( ~[\r\n/] | '/' ~[\r\n/] )+ -> popMode
         ;
