@@ -1,26 +1,25 @@
 lexer grammar LitmusAmdLexer;
 
-Newline :   [\n\r];
+fragment F_WS       : [ \t]+ ;
+fragment F_string   : ( ~[\r\n/] | '/' ~[\r\n/] )+ ;
+fragment NL         : [\n\r] ;
+
+Newline :   NL ;
 Dollar  :   '$' -> pushMode(NameMode);
 Colon   :   ':';
 Slash   :   '/';
-Dot     :   '.';
 Num     :   '#';
+
+Whitespace
+    :   F_WS -> skip
+    ;
 
 Comment
     :   Slash{2} ~[\r\n]* -> skip
     ;
 
-// Memory orderings
-Unordered   : 'unordered';
-Monotonic   : 'monotonic';
-Acquire     : 'acquire';
-Release     : 'release';
-Acq_rel     : 'acq_rel';
-Seq_cst     : 'seq_cst';
-
-Unsat   :   'unsat';
-Sat     :   'sat';
+Unsat   :   'unsat' -> pushMode(AlloyMode);
+Sat     :   'sat' -> pushMode(AlloyMode);
 
 // Directives
 Check   :   'check';
@@ -29,10 +28,10 @@ Push    :   'push' -> pushMode(AlloyMode);
 Pop     :   'pop';
 
 // Instruction opcodes
-Fence   :   'fence';
-Rmv     :   'rmw';
-Load    :   'load';
-Store   :   'store';
+Fence   :   'fence' -> pushMode(InstructionMode);
+Rmv     :   'rmw' -> pushMode(InstructionMode);
+Load    :   'load' -> pushMode(InstructionMode);
+Store   :   'store' -> pushMode(InstructionMode);
 
 // Scopes
 Agent       :   'agent'     -> pushMode(IdMode);
@@ -41,18 +40,13 @@ Workgroup   :   'workgroup' -> pushMode(IdMode);
 Wave        :   'wave'      -> pushMode(IdMode);
 Thread      :   'thread'    -> pushMode(IdMode);
 
-// Syncscopes
-
-Whitespace
-    :   [ \t]+
-        -> skip
-    ;
-
-N   : [0-9]+;
-
-Any : . ;
+N : [0-9]+ ;
 
 mode IdMode;
+    Id_WS
+        :   F_WS -> skip
+        ;
+
     ScopeId
         :   [A-Za-z0-9][A-Za-z0-9_]* -> popMode
         ;
@@ -63,7 +57,58 @@ mode NameMode;
         ;
 
 mode AlloyMode;
+    Alloy_WS
+        :   F_WS -> skip
+        ;
+
     Alloy
         // Accept anything until comment or newline.
-        :   ( ~[\r\n/] | '/' ~[\r\n/] )+ -> popMode
+        :   F_string -> popMode
+        ;
+
+    AlloyNL
+        :   NL -> type(Newline), popMode
+        ;
+
+    AlloyAny : . -> skip, popMode ;
+
+mode InstructionMode;
+
+    Dot     :   '.';
+
+    // Memory orderings
+    Unordered   : 'unordered';
+    Monotonic   : 'monotonic';
+    Acquire     : 'acquire';
+    Release     : 'release';
+    Acq_rel     : 'acq_rel';
+    Seq_cst     : 'seq_cst';
+
+    // Syncscopes
+    Ss_system    :   'ss=system';
+    Ss_agent     :   'ss=agent' | 'ss=ag';
+    Ss_cluster   :   'ss=cluster' | 'ss=cl';   
+    Ss_workgroup :   'ss=workgroup' | 'ss=wg';
+    Ss_wave      :   'ss=wavefront' | 'ss=wave' | 'ss=wf';
+    Ss_thread    :   'ss=singlethread' | 'ss=thread' | 'ss=st';
+
+    Inst_ws   
+    :   F_WS -> skip, pushMode(AddressMode)
+    ;
+
+    Inst_NL
+    :   NL -> type(Newline), popMode
+    ;
+
+mode AddressMode;
+    Address
+        // Anything until space, comment or newline.
+        : ( ~[ \r\n/] | '/' ~[ \r\n/] )+ -> popMode, popMode ;
+
+    AddrComment
+        :   '//' ~[\r\n]* -> skip, popMode, popMode
+        ;
+
+    AddrNL
+        :   NL -> type(Newline), popMode, popMode
         ;

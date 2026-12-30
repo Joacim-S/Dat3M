@@ -24,7 +24,7 @@ alloyCode
     ;
 
 instructionLine
-    :   (Dollar Name Colon)? memop attributes? addr=~(Newline)
+    :   (Dollar Name Colon)? memop attributes? Address
     |   (Dollar Name Colon)? Fence attributes?
     ;
 
@@ -48,7 +48,12 @@ attributes
     ;
 
 syncscope
-    :   'ss=' scope
+    :   Ss_system
+    |   Ss_agent
+    |   Ss_cluster
+    |   Ss_workgroup
+    |   Ss_wave
+    |   Ss_thread
     ;
 
 
