@@ -1,10 +1,11 @@
 lexer grammar LitmusAmdLexer;
 
 fragment F_WS       : [ \t]+ ;
-fragment F_string   : ( ~[\r\n/] | '/' ~[\r\n/] )+ ;
-fragment NL         : [\n\r] ;
+fragment F_string   : ( ~[\r\n/] | '/' ~[\r\n/] )+ ; // Accept anything until comment or newline.
+fragment F_NL         : [\n\r] ;
+fragment F_Comment    : '//' ~[\r\n]* ;
 
-Newline :   NL ;
+Newline :   F_NL ;
 Dollar  :   '$' -> pushMode(NameMode);
 Colon   :   ':';
 Slash   :   '/';
@@ -15,7 +16,7 @@ Whitespace
     ;
 
 Comment
-    :   Slash{2} ~[\r\n]* -> skip
+    :   F_Comment -> skip
     ;
 
 Unsat   :   'unsat' -> pushMode(AlloyMode);
@@ -62,15 +63,16 @@ mode AlloyMode;
         ;
 
     Alloy
-        // Accept anything until comment or newline.
         :   F_string -> popMode
         ;
 
     AlloyNL
-        :   NL -> type(Newline), popMode
+        :   F_NL -> type(Newline), popMode
         ;
 
-    AlloyAny : . -> skip, popMode ;
+    AlloyComment
+        :   F_Comment -> skip, popMode
+        ;
 
 mode InstructionMode;
 
@@ -97,7 +99,7 @@ mode InstructionMode;
     ;
 
     Inst_NL
-    :   NL -> type(Newline), popMode
+    :   F_NL -> type(Newline), popMode
     ;
 
 mode AddressMode;
@@ -106,9 +108,9 @@ mode AddressMode;
         : ( ~[ \r\n/] | '/' ~[ \r\n/] )+ -> popMode, popMode ;
 
     AddrComment
-        :   '//' ~[\r\n]* -> skip, popMode, popMode
+        :   F_Comment -> skip, popMode, popMode
         ;
 
     AddrNL
-        :   NL -> type(Newline), popMode, popMode
+        :   F_NL -> type(Newline), popMode, popMode
         ;
